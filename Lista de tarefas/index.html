@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minha Lista — Organização Pessoal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="Style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) / Top Nav (Tablet) -->
+    <aside class="sidebar" aria-label="Navegação principal">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Minha Lista</span>
+          <span class="brand-subtitle">Organização pessoal</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-mobile-add" id="mobileAddBtn" aria-label="Nova tarefa">
+          + Nova
+        </button>
+      </div>
+
+      <nav class="nav-menu" id="navMenu">
+        <button type="button" class="nav-item active" data-filter="all">
+          <span class="nav-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            <span>Todas as tarefas</span>
+          </span>
+          <span class="nav-badge" id="badgeAll">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-filter="today">
+          <span class="nav-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>Para hoje</span>
+          </span>
+          <span class="nav-badge" id="badgeToday">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-filter="pending">
+          <span class="nav-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>Pendentes</span>
+          </span>
+          <span class="nav-badge" id="badgePending">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-filter="completed">
+          <span class="nav-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <span>Concluídas</span>
+          </span>
+          <span class="nav-badge" id="badgeCompleted">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-tip">
+        <div class="tip-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+          </svg>
+          <span>Foco do dia</span>
+        </div>
+        <p class="tip-text">
+          Um passo de cada vez. Concluir pequenas tarefas mantém sua rotina leve e produtiva.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Minhas tarefas</h1>
+          <p class="page-subtitle">Tudo organizado para você focar no que importa.</p>
+        </div>
+        <div class="date-pill" id="currentDatePill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span id="currentDateText"></span>
+        </div>
+      </header>
+
+      <!-- Summary Cards -->
+      <section class="summary-grid" aria-label="Indicadores de tarefas">
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-icon summary-icon-total" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+              </svg>
+            </span>
+            <span class="summary-tag tag-neutral">Visão geral</span>
+          </div>
+          <div class="summary-value" id="totalCount">0</div>
+          <div class="summary-label">Total de tarefas</div>
+          <div class="summary-sublabel">Todas as atividades na lista</div>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-icon summary-icon-pending" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </span>
+            <span class="summary-tag tag-warning">Em aberto</span>
+          </div>
+          <div class="summary-value" id="pendingCount">0</div>
+          <div class="summary-label">Tarefas pendentes</div>
+          <div class="summary-sublabel">Aguardando sua conclusão</div>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-card-top">
+            <span class="summary-icon summary-icon-completed" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </span>
+            <span class="summary-tag tag-success">Finalizadas</span>
+          </div>
+          <div class="summary-value" id="completedCount">0</div>
+          <div class="summary-label">Tarefas concluídas</div>
+          <div class="summary-sublabel">Entregas já realizadas</div>
+        </article>
+      </section>
+
+      <!-- Tasks Panel -->
+      <section class="tasks-panel" aria-label="Lista de tarefas">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="panelTitle">Todas as tarefas</h2>
+            <p class="panel-subtitle">Marque os concluídos, edite detalhes ou adicione novos itens.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-desktop-add" id="openModalBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Nova tarefa</span>
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Pesquisar tarefa..."
+              aria-label="Pesquisar tarefa"
+            />
+          </div>
+
+          <div class="toolbar-selects">
+            <select id="priorityFilter" class="select-control" aria-label="Filtrar por prioridade">
+              <option value="all">Todas as prioridades</option>
+              <option value="high">Alta</option>
+              <option value="medium">Média</option>
+              <option value="low">Baixa</option>
+            </select>
+
+            <select id="sortSelect" class="select-control" aria-label="Ordenar tarefas">
+              <option value="default">Ordenar: Padrão</option>
+              <option value="date-asc">Data (mais próxima)</option>
+              <option value="date-desc">Data (mais distante)</option>
+              <option value="priority-desc">Prioridade (maior)</option>
+              <option value="priority-asc">Prioridade (menor)</option>
+              <option value="name-asc">Nome (A-Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Task List -->
+        <ul class="task-list" id="taskList"></ul>
+
+        <!-- Empty State -->
+        <div class="empty-state hidden" id="emptyState">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+          </div>
+          <h3 class="empty-title" id="emptyTitle">Sua lista está vazia</h3>
+          <p class="empty-description" id="emptyDescription">
+            Você ainda não possui tarefas cadastradas. Clique no botão abaixo para criar sua primeira tarefa com data e prioridade.
+          </p>
+          <button type="button" class="btn btn-primary" id="emptyAddBtn">
+            + Adicionar primeira tarefa
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegação mobile">
+      <button type="button" class="mobile-nav-item active" data-filter="all">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <line x1="3" y1="6" x2="3.01" y2="6" />
+          <line x1="3" y1="12" x2="3.01" y2="12" />
+          <line x1="3" y1="18" x2="3.01" y2="18" />
+        </svg>
+        <span>Todas</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-filter="today">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+        <span>Hoje</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-filter="pending">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <span>Pendentes</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-filter="completed">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+        <span>Concluídas</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Task Modal -->
+  <div class="modal-overlay hidden" id="taskModalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="modalTitle">Nova tarefa</h2>
+          <p class="modal-subtitle" id="modalSubtitle">Preencha os campos abaixo para adicionar uma tarefa à sua lista.</p>
+        </div>
+        <button type="button" class="modal-close" id="closeModalBtn" aria-label="Fechar modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="taskForm" class="modal-form">
+        <div class="form-group">
+          <label for="taskNameInput" class="form-label">Nome da tarefa</label>
+          <input
+            type="text"
+            id="taskNameInput"
+            class="form-input"
+            placeholder="Ex: Preparar apresentação semanal de resultados"
+            required
+            maxlength="120"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskDateInput" class="form-label">Data</label>
+            <input type="date" id="taskDateInput" class="form-input" required />
+          </div>
+
+          <div class="form-group">
+            <label for="taskPriorityInput" class="form-label">Prioridade</label>
+            <select id="taskPriorityInput" class="form-input">
+              <option value="high">Alta prioridade</option>
+              <option value="medium" selected>Média prioridade</option>
+              <option value="low">Baixa prioridade</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="priority-pills" aria-label="Seleção rápida de prioridade">
+          <button type="button" class="priority-pill pill-high" data-priority="high">Alta</button>
+          <button type="button" class="priority-pill pill-medium active" data-priority="medium">Média</button>
+          <button type="button" class="priority-pill pill-low" data-priority="low">Baixa</button>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="saveTaskBtn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
