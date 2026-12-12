@@ -1,5 +1,13 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+import {
   getFirestore,
   collection,
   addDoc,
@@ -8,7 +16,7 @@ import {
   doc,
   onSnapshot,
   query,
-  orderBy,
+  where,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 
@@ -26,10 +34,14 @@ const firebaseConfig = {
   appId: '1:391079644305:web:0fe7e19e1528f0ec9a8330',
 };
 
-// Inicialização do Firebase e do Cloud Firestore
+// Inicialização do Firebase, Authentication e Cloud Firestore
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 const db = getFirestore(app);
 const tasksCollection = collection(db, 'tasks');
+
+let currentUser = null;
+let unsubscribeTasks = null;
 
 const PRIORITY_LABELS = {
     high: 'Alta',
@@ -376,6 +388,8 @@ const PRIORITY_LABELS = {
     closeModal();
 
     try {
+      if (!currentUser) return;
+
       if (isEditing) {
         await updateDoc(doc(db, 'tasks', targetId), {
           name,
@@ -388,6 +402,7 @@ const PRIORITY_LABELS = {
           date,
           priority,
           completed: false,
+          userId: currentUser.uid,
           createdAt: serverTimestamp(),
         });
       }
@@ -421,21 +436,205 @@ const PRIORITY_LABELS = {
     renderTasks();
   });
 
+  // Auth Elements & Logic
+  const authScreen = document.getElementById('authScreen');
+  const appShell = document.getElementById('appShell');
+  const authFeedback = document.getElementById('authFeedback');
+  const userEmailDisplay = document.getElementById('userEmailDisplay');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  const loginForm = document.getElementById('loginForm');
+  const loginEmailInput = document.getElementById('loginEmail');
+  const loginPasswordInput = document.getElementById('loginPassword');
+  const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+
+  const registerForm = document.getElementById('registerForm');
+  const registerEmailInput = document.getElementById('registerEmail');
+  const registerPasswordInput = document.getElementById('registerPassword');
+  const registerConfirmInput = document.getElementById('registerConfirmPassword');
+  const registerSubmitBtn = document.getElementById('registerSubmitBtn');
+
+  const forgotForm = document.getElementById('forgotForm');
+  const forgotEmailInput = document.getElementById('forgotEmail');
+  const forgotSubmitBtn = document.getElementById('forgotSubmitBtn');
+
+  const goToRegisterBtn = document.getElementById('goToRegisterBtn');
+  const goToForgotBtn = document.getElementById('goToForgotBtn');
+  const goToLoginFromRegisterBtn = document.getElementById('goToLoginFromRegisterBtn');
+  const goToLoginFromForgotBtn = document.getElementById('goToLoginFromForgotBtn');
+
+  function clearAuthFeedback() {
+    authFeedback.textContent = '';
+    authFeedback.className = 'auth-feedback hidden';
+  }
+
+  function showAuthFeedback(message, type = 'error') {
+    authFeedback.textContent = message;
+    authFeedback.className = `auth-feedback auth-feedback-${type}`;
+  }
+
+  function showAuthView(view) {
+    clearAuthFeedback();
+    loginForm.classList.toggle('hidden', view !== 'login');
+    registerForm.classList.toggle('hidden', view !== 'register');
+    forgotForm.classList.toggle('hidden', view !== 'forgot');
+  }
+
+  goToRegisterBtn.addEventListener('click', () => {
+    registerForm.reset();
+    showAuthView('register');
+  });
+
+  goToForgotBtn.addEventListener('click', () => {
+    forgotForm.reset();
+    showAuthView('forgot');
+  });
+
+  goToLoginFromRegisterBtn.addEventListener('click', () => showAuthView('login'));
+  goToLoginFromForgotBtn.addEventListener('click', () => showAuthView('login'));
+
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearAuthFeedback();
+
+    const email = loginEmailInput.value.trim();
+    const password = loginPasswordInput.value;
+
+    if (!email || !password) {
+      showAuthFeedback('Preencha o e-mail e a senha para continuar.');
+      return;
+    }
+
+    loginSubmitBtn.disabled = true;
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      loginForm.reset();
+    } catch {
+      showAuthFeedback(
+        "E-mail ou senha inválidos. Verifique seus dados e tente novamente ou clique em 'Esqueci minha senha'."
+      );
+    } finally {
+      loginSubmitBtn.disabled = false;
+    }
+  });
+
+  registerForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearAuthFeedback();
+
+    const email = registerEmailInput.value.trim();
+    const password = registerPasswordInput.value;
+    const confirmPassword = registerConfirmInput.value;
+
+    if (!email || !password || !confirmPassword) {
+      showAuthFeedback('Preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    if (password.length < 6) {
+      showAuthFeedback('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      showAuthFeedback('As senhas não coincidem. Verifique e tente novamente.');
+      return;
+    }
+
+    registerSubmitBtn.disabled = true;
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      registerForm.reset();
+    } catch (error) {
+      if (error.code === 'auth/email-already-in-use') {
+        showAuthFeedback('Não foi possível concluir o cadastro com este e-mail.');
+      } else if (error.code === 'auth/invalid-email') {
+        showAuthFeedback('Informe um endereço de e-mail válido.');
+      } else if (error.code === 'auth/weak-password') {
+        showAuthFeedback('A senha escolhida é muito fraca. Use pelo menos 6 caracteres.');
+      } else {
+        showAuthFeedback('Não foi possível criar a conta. Tente novamente.');
+      }
+    } finally {
+      registerSubmitBtn.disabled = false;
+    }
+  });
+
+  forgotForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearAuthFeedback();
+
+    const email = forgotEmailInput.value.trim();
+    if (!email) {
+      showAuthFeedback('Informe o e-mail cadastrado.');
+      return;
+    }
+
+    forgotSubmitBtn.disabled = true;
+    try {
+      await sendPasswordResetEmail(auth, email);
+    } catch {
+      // Não expor se o e-mail está cadastrado ou não
+    } finally {
+      forgotSubmitBtn.disabled = false;
+      forgotForm.reset();
+      showAuthFeedback(
+        'Se o endereço informado estiver cadastrado, você receberá um e-mail com as instruções para redefinir sua senha. Verifique sua caixa de entrada e também a pasta de spam.',
+        'success'
+      );
+    }
+  });
+
+  logoutBtn.addEventListener('click', async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error('Erro ao sair da conta:', error);
+    }
+  });
+
   // Init
   currentDateText.textContent = formatHeaderDate();
   renderTasks();
 
-  const tasksQuery = query(tasksCollection, orderBy('createdAt', 'desc'));
-  onSnapshot(
-    tasksQuery,
-    (snapshot) => {
-      tasks = snapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-      }));
-      renderTasks();
-    },
-    (error) => {
-      console.error('Erro ao sincronizar tarefas com o Firestore:', error);
+  onAuthStateChanged(auth, (user) => {
+    if (unsubscribeTasks) {
+      unsubscribeTasks();
+      unsubscribeTasks = null;
     }
-  );
+
+    if (user) {
+      currentUser = user;
+      userEmailDisplay.textContent = user.email || '';
+      authScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+
+      const tasksQuery = query(tasksCollection, where('userId', '==', user.uid));
+      unsubscribeTasks = onSnapshot(
+        tasksQuery,
+        (snapshot) => {
+          tasks = snapshot.docs
+            .map((docSnap) => ({
+              id: docSnap.id,
+              ...docSnap.data(),
+            }))
+            .sort((a, b) => {
+              const aTime = a.createdAt?.toMillis?.() ?? 0;
+              const bTime = b.createdAt?.toMillis?.() ?? 0;
+              return bTime - aTime;
+            });
+          renderTasks();
+        },
+        (error) => {
+          console.error('Erro ao sincronizar tarefas com o Firestore:', error);
+        }
+      );
+    } else {
+      currentUser = null;
+      tasks = [];
+      renderTasks();
+      appShell.classList.add('hidden');
+      authScreen.classList.remove('hidden');
+      showAuthView('login');
+    }
+  });
