@@ -1,7 +1,37 @@
-(() => {
-  const STORAGE_KEY = 'minha_lista_tarefas_v1';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 
-  const PRIORITY_LABELS = {
+// ============================================================================
+// Configuração do Firebase
+// Substitua os valores abaixo pelas credenciais do seu projeto no Firebase
+// Console (Configurações do Projeto > Seus aplicativos > SDK de configuração).
+// ============================================================================
+const firebaseConfig = {
+  apiKey: 'AIzaSyD6Cdms4mB7vZe2Mqcc3uJWyFLlyflPhnc',
+  authDomain: 'to-do-404bf.firebaseapp.com',
+  projectId: 'to-do-404bf',
+  storageBucket: 'to-do-404bf.firebasestorage.app',
+  messagingSenderId: '391079644305',
+  appId: '1:391079644305:web:0fe7e19e1528f0ec9a8330',
+};
+
+// Inicialização do Firebase e do Cloud Firestore
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const tasksCollection = collection(db, 'tasks');
+
+const PRIORITY_LABELS = {
     high: 'Alta',
     medium: 'Média',
     low: 'Baixa',
@@ -21,7 +51,7 @@
   };
 
   // State
-  let tasks = loadTasks();
+  let tasks = [];
   let activeFilter = 'all';
   let searchQuery = '';
   let priorityFilter = 'all';
@@ -90,28 +120,6 @@
       year: 'numeric',
     }).format(new Date());
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
-  }
-
-  function loadTasks() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveTasks() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  }
-
-  function generateId() {
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-      return crypto.randomUUID();
-    }
-    return `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   }
 
   // Filtering & Sorting
@@ -271,18 +279,24 @@
   }
 
   // Task Actions
-  function toggleTask(id) {
-    tasks = tasks.map((task) =>
-      task.id === id ? { ...task, completed: !task.completed } : task
-    );
-    saveTasks();
-    renderTasks();
+  async function toggleTask(id) {
+    const target = tasks.find((task) => task.id === id);
+    if (!target) return;
+    try {
+      await updateDoc(doc(db, 'tasks', id), {
+        completed: !target.completed,
+      });
+    } catch (error) {
+      console.error('Erro ao atualizar status da tarefa:', error);
+    }
   }
 
-  function deleteTask(id) {
-    tasks = tasks.filter((task) => task.id !== id);
-    saveTasks();
-    renderTasks();
+  async function deleteTask(id) {
+    try {
+      await deleteDoc(doc(db, 'tasks', id));
+    } catch (error) {
+      console.error('Erro ao excluir tarefa:', error);
+    }
   }
 
   // Modal Controls
@@ -349,7 +363,7 @@
     });
   });
 
-  taskForm.addEventListener('submit', (event) => {
+  taskForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = taskNameInput.value.trim();
     const date = taskDateInput.value || getTodayISO();
@@ -357,23 +371,29 @@
 
     if (!name) return;
 
-    if (editingTaskId) {
-      tasks = tasks.map((task) =>
-        task.id === editingTaskId ? { ...task, name, date, priority } : task
-      );
-    } else {
-      tasks.unshift({
-        id: generateId(),
-        name,
-        date,
-        priority,
-        completed: false,
-      });
-    }
-
-    saveTasks();
+    const isEditing = Boolean(editingTaskId);
+    const targetId = editingTaskId;
     closeModal();
-    renderTasks();
+
+    try {
+      if (isEditing) {
+        await updateDoc(doc(db, 'tasks', targetId), {
+          name,
+          date,
+          priority,
+        });
+      } else {
+        await addDoc(tasksCollection, {
+          name,
+          date,
+          priority,
+          completed: false,
+          createdAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      console.error('Erro ao salvar tarefa:', error);
+    }
   });
 
   navButtons.forEach((btn) => {
@@ -404,4 +424,18 @@
   // Init
   currentDateText.textContent = formatHeaderDate();
   renderTasks();
-})();
+
+  const tasksQuery = query(tasksCollection, orderBy('createdAt', 'desc'));
+  onSnapshot(
+    tasksQuery,
+    (snapshot) => {
+      tasks = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+      }));
+      renderTasks();
+    },
+    (error) => {
+      console.error('Erro ao sincronizar tarefas com o Firestore:', error);
+    }
+  );
